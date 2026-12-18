@@ -3,6 +3,7 @@
 #include <linux/proc_fs.h>
 #include <linux/uaccess.h>
 #include <linux/version.h>
+#include <linux/ktime.h>
 
 static struct proc_dir_entry *proc_file;
 
@@ -10,15 +11,25 @@ static struct proc_dir_entry *proc_file;
 static ssize_t procfile_read(struct file *file, char __user *buffer, 
                              size_t buffer_length, loff_t *offset) 
 {
-    char message[] = "System is running smoothly! (Tomsk State University)\n"; 
+    char message[64];
     size_t length;
+    time64_t current_time;
 
     if (*offset != 0)
         return 0;
-    length = min(strlen(message), buffer_length);
+
+    current_time = ktime_get_real_seconds();
+    length = snprintf(message, sizeof(message),
+                      "Current time: %lld seconds since 1970-01-01\n",
+                      (long long)current_time);
+
+    if (length > buffer_length)
+        length = buffer_length;
+
     if (copy_to_user(buffer, message, length))
         return -EFAULT;
-    *offset = length;
+
+    *offset += length;
     return length;
 }
 
@@ -55,7 +66,7 @@ static int __init tsulab_init(void)
 static void __exit tsulab_exit(void) 
 {
     proc_remove(proc_file);
-    pr_info("TSU close this module!\n");
+    pr_info("Tomsk State University forever!\n");
 }
 
 module_init(tsulab_init);
